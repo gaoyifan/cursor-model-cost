@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cursor Model Cost
 // @namespace    https://cursor.com/
-// @version      0.3.0
+// @version      0.3.1
 // @description  Show per-request model cost on Cursor usage and billing dashboards by intercepting the get-filtered-usage-events API and computing cost from input/output/cache-read/cache-write tokens.
 // @author       yifan
 // @match        https://cursor.com/dashboard/usage*
@@ -44,7 +44,7 @@
  *     OpenAI does not meter cache writes separately for GPT-5.5, so
  *     this script charges cache writes at the regular input rate.
  *     https://developers.openai.com/api/docs/models/gpt-5.5
- *   - Claude Opus 4.7: input $5.00, cache read $0.50, output $25.00,
+ *   - Claude Opus 4.8 / 4.7: input $5.00, cache read $0.50, output $25.00,
  *     cache write $6.25 (5-minute TTL, the platform default).
  *     https://platform.claude.com/docs/en/about-claude/pricing
  *   - Composer 2 (standard): input $0.50, cache read $0.20, output $2.50.
@@ -68,6 +68,12 @@
       cacheRead: 0.5,
       output: 30.0,
     },
+    "claude-opus-4.8": {
+      input: 5.0,
+      cacheWrite: 6.25,
+      cacheRead: 0.5,
+      output: 25.0,
+    },
     "claude-opus-4.7": {
       input: 5.0,
       cacheWrite: 6.25,
@@ -88,11 +94,13 @@
     },
   };
 
-  // Map raw model strings (`gpt-5.5-medium`, `claude-opus-4-7-thinking-xhigh`,
-  // `claude-opus-4.7`, `composer-2-fast`, ...) to a canonical pricing key.
+  // Map raw model strings (`gpt-5.5-medium`, `claude-opus-4-8-thinking-high`,
+  // `claude-opus-4.8`, `composer-2-fast`, ...) to a canonical pricing key.
   // Order matters; the first regex that matches wins. The `-fast` variant of
-  // Composer 2 must be checked before the bare `composer-2` pattern.
+  // Composer 2 must be checked before the bare `composer-2` pattern, and
+  // opus-4.8 must be checked before opus-4.7.
   const MODEL_ALIASES = [
+    [/^claude[-_]?opus[-_]?4[-._]?8\b/i, "claude-opus-4.8"],
     [/^claude[-_]?opus[-_]?4[-._]?7\b/i, "claude-opus-4.7"],
     [/^gpt[-_]?5[-._]?5\b/i, "gpt-5.5"],
     [/^composer[-_]?2[-_]?fast\b/i, "composer-2-fast"],
