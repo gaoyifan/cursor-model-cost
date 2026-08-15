@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cursor Model Cost
 // @namespace    https://cursor.com/
-// @version      0.3.2
+// @version      0.3.3
 // @description  Show per-request model cost on Cursor usage and billing dashboards by intercepting the get-filtered-usage-events API and computing cost from input/output/cache-read/cache-write tokens.
 // @author       yifan
 // @match        https://cursor.com/dashboard/usage*
@@ -54,6 +54,12 @@
  *     output $7.50. Cursor does not list a separate cache write rate for
  *     Composer 2, so cache writes are charged at the input rate.
  *     https://cursor.com/docs/models/cursor-composer-2
+ *   - Auto (Auto Cost bundled rate): input $1.25, cache write $1.25,
+ *     cache read $0.25, output $6.00, regardless of the routed model.
+ *     Auto Balance / Auto Intelligence bill at the underlying model API
+ *     rate instead; those rows only match this key if the dashboard still
+ *     labels them `auto`.
+ *     https://cursor.com/docs/models-and-pricing#auto-modes
  */
 
 (function () {
@@ -100,6 +106,12 @@
       cacheRead: 0.35,
       output: 7.5,
     },
+    auto: {
+      input: 1.25,
+      cacheWrite: 1.25,
+      cacheRead: 0.25,
+      output: 6.0,
+    },
   };
 
   // Map raw model strings (`gpt-5.5-medium`, `claude-opus-4-8-thinking-high`,
@@ -114,6 +126,7 @@
     [/^gpt[-_]?5[-._]?5\b/i, "gpt-5.5"],
     [/^composer[-_]?2[-_]?fast\b/i, "composer-2-fast"],
     [/^composer[-_]?2\b/i, "composer-2"],
+    [/^auto\b/i, "auto"],
   ];
 
   function normalizeModel(rawModel) {
