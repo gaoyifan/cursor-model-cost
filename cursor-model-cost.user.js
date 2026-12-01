@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cursor Model Cost
 // @namespace    https://cursor.com/
-// @version      0.3.7
+// @version      0.3.8
 // @description  Show per-request model cost on Cursor usage and billing dashboards by intercepting the get-filtered-usage-events API and computing cost from input/output/cache-read/cache-write tokens.
 // @author       yifan
 // @match        https://cursor.com/dashboard/usage*
@@ -67,11 +67,12 @@
  *   - Composer 2 (legacy, no longer documented; kept for old usage rows):
  *     standard input $0.50, cache read $0.20, output $2.50; fast input
  *     $1.50, cache read $0.35, output $7.50.
- *   - Auto (Auto Cost bundled rate): input $1.25, cache write $1.25,
- *     cache read $0.25, output $6.00, regardless of the routed model.
- *     Auto Balance / Auto Intelligence bill at the underlying model API
- *     rate instead; those rows only match this key if the dashboard still
- *     labels them `auto`.
+ *   - Auto is intentionally NOT priced. Cursor's docs give Auto Cost mode no
+ *     per-token rate (it draws from the plan's pool), and Balance /
+ *     Intelligence bill at the routed model's list price, which the
+ *     dashboard does not expose per row. `auto` rows render `-` (usage) /
+ *     `n/a` (billing). A $1.25 / $1.25 / $0.25 / $6.00 bundled rate used to
+ *     be applied here, but it no longer has any documented source.
  *     https://cursor.com/docs/models-and-pricing#auto-modes
  */
 
@@ -149,12 +150,6 @@
       cacheRead: 0.35,
       output: 7.5,
     },
-    auto: {
-      input: 1.25,
-      cacheWrite: 1.25,
-      cacheRead: 0.25,
-      output: 6.0,
-    },
   };
 
   // Map raw model strings (`gpt-5.5-medium`, `claude-opus-4-8-thinking-high`,
@@ -182,7 +177,6 @@
     [/^composer[-_]?2[-._]?5\b/i, "composer-2.5"],
     [/^composer[-_]?2[-_]?fast\b/i, "composer-2-fast"],
     [/^composer[-_]?2\b(?![-._]\d)/i, "composer-2"],
-    [/^auto\b/i, "auto"],
   ];
 
   function normalizeModel(rawModel) {

@@ -33,14 +33,14 @@ A `MutationObserver` reruns rendering whenever the table is re-paginated.
 | `composer-2.5-fast` | $3.00 | $3.00¹ | $0.50 | $15.00 | [Cursor](https://cursor.com/docs/models/cursor-composer-2) |
 | `composer-2` (legacy⁴) | $0.50 | $0.50¹ | $0.20 | $2.50 | — |
 | `composer-2-fast` (legacy⁴) | $1.50 | $1.50¹ | $0.35 | $7.50 | — |
-| `auto` | $1.25 | $1.25¹ | $0.25 | $6.00 | [Cursor Auto Cost](https://cursor.com/docs/models-and-pricing#auto-modes) |
-
 ¹ The provider does not list a separate cache‑write rate, so the script charges cache writes at the regular input rate.
 ² 5‑minute TTL (Anthropic's platform default).
 ³ Sonnet 5.5 cache hits are billed at 0.05× the input price (the usual multiplier is 0.1×). Claude Sonnet 5 is a different model (cache read $0.20) and is not covered.
 ⁴ Composer 2 is no longer listed in Cursor's docs (they document Composer 2.5); these rows are kept so older usage entries still price. Cursor's docs give the model ID `composer-2.5`; the `-fast` spelling is an assumption and has not been confirmed against a live dashboard row.
 
-Suffix variants such as `gpt-5.5-medium`, `claude-opus-4-7-thinking-xhigh`, `composer-2-fast`, `auto-cost` are normalized to their pricing key by the `MODEL_ALIASES` table at the top of the script. Models that are not in the table render as `n/a` (and are excluded from the Billing total). Auto Balance / Auto Intelligence are billed at the routed model's API rate; this script applies the Auto Cost bundle whenever the dashboard labels the row `auto`.
+Suffix variants such as `gpt-5.5-medium`, `claude-opus-4-7-thinking-xhigh`, `composer-2.5-fast` are normalized to their pricing key by the `MODEL_ALIASES` table at the top of the script. Models that are not in the table render as `n/a` (and are excluded from the Billing total).
+
+**Auto is deliberately not priced.** Cursor's docs give Auto's Cost mode no per-token rate (it draws from your plan's pool), and Balance / Intelligence bill at the routed model's list price, which the dashboard doesn't show per row. `auto` rows therefore render `-` on the Usage page and `n/a` on the Billing page, and are excluded from the Billing total. Earlier versions applied a $1.25 / $1.25 / $0.25 / $6.00 "Auto Cost bundle"; that rate no longer has a documented source, so it was removed.
 
 Numbers under $1 are rendered in the secondary text color so it's easy to skim the row that actually cost real money.
 
