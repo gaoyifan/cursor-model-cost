@@ -39,41 +39,24 @@
  * model intent against the aggregated payload, so no extra requests
  * are made.
  *
- * Pricing sources (USD per 1M tokens):
- *   - GPT-5.5: input $5.00, cached input $0.50, output $30.00.
- *     OpenAI does not meter cache writes separately for GPT-5.5, so
- *     this script charges cache writes at the regular input rate.
- *     https://developers.openai.com/api/docs/models/gpt-5.5
- *   - Claude Fable 5: input $10.00, cache read $1.00, output $50.00,
- *     cache write $12.50 (5-minute TTL, the platform default).
- *   - Claude Fable 5.1: same as Fable 5 except cache read $0.25.
- *   - Claude Fable 5.2: input $8.00, cache read $0.20, output $40.00,
- *     cache write $10.00 (5-minute TTL, the platform default).
- *     https://platform.claude.com/docs/en/about-claude/pricing
- *   - Claude Opus 4.8 / 4.7: input $5.00, cache read $0.50, output $25.00,
- *     cache write $6.25 (5-minute TTL, the platform default).
- *     https://platform.claude.com/docs/en/about-claude/pricing
- *   - Claude Sonnet 5.5: input $2.00, cache read $0.10, output $10.00,
- *     cache write $2.50 (5-minute TTL, the platform default). Cache hits
- *     are 0.05x input on this model (not the usual 0.1x). Claude Sonnet 5
- *     is NOT covered: its cache read is $0.20.
- *     https://platform.claude.com/docs/en/about-claude/pricing
- *     https://cursor.com/docs/models-and-pricing
- *   - Composer 2.5 (standard): input $0.50, cache read $0.20, output $2.50.
- *   - Composer 2.5 fast (default in product): input $3.00, cache read $0.50,
- *     output $15.00. Cursor does not list a separate cache write rate for
- *     Composer, so cache writes are charged at the input rate.
- *     https://cursor.com/docs/models/cursor-composer-2
- *   - Composer 2 (legacy, no longer documented; kept for old usage rows):
- *     standard input $0.50, cache read $0.20, output $2.50; fast input
- *     $1.50, cache read $0.35, output $7.50.
- *   - Auto is intentionally NOT priced. Cursor's docs give Auto Cost mode no
- *     per-token rate (it draws from the plan's pool), and Balance /
- *     Intelligence bill at the routed model's list price, which the
- *     dashboard does not expose per row. `auto` rows render `-` (usage) /
- *     `n/a` (billing). A $1.25 / $1.25 / $0.25 / $6.00 bundled rate used to
- *     be applied here, but it no longer has any documented source.
- *     https://cursor.com/docs/models-and-pricing#auto-modes
+ * Pricing
+ * -------
+ * Per-model rates (USD per 1M tokens) live in MODEL_PRICING below; the
+ * reasoning behind any non-obvious rate is noted beside that entry. Sources:
+ *   - GPT-5.5:  https://developers.openai.com/api/docs/models/gpt-5.5
+ *   - Claude:   https://platform.claude.com/docs/en/about-claude/pricing
+ *               Cache writes use the 5-minute TTL rate, the platform default.
+ *   - Composer: https://cursor.com/docs/models/cursor-composer-2
+ *   - Cursor's own per-model list: https://cursor.com/docs/models-and-pricing
+ * Where a provider lists no separate cache-write rate (GPT-5.5, Composer),
+ * cache writes are charged at the regular input rate.
+ *
+ * Auto is intentionally NOT priced. Cursor's docs give Auto's Cost mode no
+ * per-token rate (it draws from the plan's pool), and Balance / Intelligence
+ * bill at the routed model's list price, which the dashboard does not expose
+ * per row. `auto` rows render `-` (usage) / `n/a` (billing). Earlier versions
+ * applied a bundled rate, but it has no documented source.
+ * https://cursor.com/docs/models-and-pricing#auto-modes
  */
 
 (function () {
@@ -84,6 +67,7 @@
 
   // ---------- Pricing (USD per 1,000,000 tokens) ----------
   const MODEL_PRICING = {
+    // OpenAI meters no separate cache write; it is charged at the input rate.
     "gpt-5.5": {
       input: 5.0,
       cacheWrite: 5.0,
@@ -96,6 +80,7 @@
       cacheRead: 1.0,
       output: 50.0,
     },
+    // Same as Fable 5 except for a much lower cache-read rate.
     "claude-fable-5.1": {
       input: 10.0,
       cacheWrite: 12.5,
@@ -120,12 +105,16 @@
       cacheRead: 0.5,
       output: 25.0,
     },
+    // Cache hits are 0.05x input on this model (the usual multiplier is 0.1x).
+    // Plain Claude Sonnet 5 is a different model (higher cache read), not priced.
     "claude-sonnet-5.5": {
       input: 2.0,
       cacheWrite: 2.5,
       cacheRead: 0.1,
       output: 10.0,
     },
+    // Cursor lists no cache-write rate for Composer, so writes use the input
+    // rate. Docs only give the ID `composer-2.5`; the `-fast` spelling is assumed.
     "composer-2.5": {
       input: 0.5,
       cacheWrite: 0.5,
@@ -138,6 +127,7 @@
       cacheRead: 0.5,
       output: 15.0,
     },
+    // Legacy: no longer documented. Kept so older usage rows still price.
     "composer-2": {
       input: 0.5,
       cacheWrite: 0.5,
