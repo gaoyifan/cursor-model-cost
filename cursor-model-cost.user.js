@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cursor Model Cost
 // @namespace    https://cursor.com/
-// @version      0.3.4
+// @version      0.3.5
 // @description  Show per-request model cost on Cursor usage and billing dashboards by intercepting the get-filtered-usage-events API and computing cost from input/output/cache-read/cache-write tokens.
 // @author       yifan
 // @match        https://cursor.com/dashboard/usage*
@@ -553,6 +553,7 @@
     if (!found) return;
     if (!ensureBillingHeader(found)) return;
     const itemIndex = found.labels.indexOf("item");
+    const tokensIndex = found.labels.indexOf("tokens");
     const requestsIndex = found.labels.indexOf("requests");
     const tbody = found.table.querySelector("tbody");
     if (!tbody) return;
@@ -591,6 +592,16 @@
         /^total$/i.test((itemFirstCell.textContent || "").trim());
       if (isTotalRow) {
         totalRowCell = costCell;
+        return;
+      }
+
+      // Group heading rows (e.g. "Included in Pro") have empty Tokens and
+      // Requests cells; they are not models, so don't flag them as `n/a`.
+      const isGroupRow = [tokensIndex, requestsIndex].every(
+        (i) => i >= 0 && cells[i] && !(cells[i].textContent || "").trim(),
+      );
+      if (isGroupRow) {
+        setBillingCellResult(costCell, null, null);
         return;
       }
 
