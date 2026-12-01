@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cursor Model Cost
 // @namespace    https://cursor.com/
-// @version      0.3.6
+// @version      0.3.7
 // @description  Show per-request model cost on Cursor usage and billing dashboards by intercepting the get-filtered-usage-events API and computing cost from input/output/cache-read/cache-write tokens.
 // @author       yifan
 // @match        https://cursor.com/dashboard/usage*
@@ -59,11 +59,14 @@
  *     is NOT covered: its cache read is $0.20.
  *     https://platform.claude.com/docs/en/about-claude/pricing
  *     https://cursor.com/docs/models-and-pricing
- *   - Composer 2 (standard): input $0.50, cache read $0.20, output $2.50.
- *   - Composer 2 fast (default in product): input $1.50, cache read $0.35,
- *     output $7.50. Cursor does not list a separate cache write rate for
- *     Composer 2, so cache writes are charged at the input rate.
+ *   - Composer 2.5 (standard): input $0.50, cache read $0.20, output $2.50.
+ *   - Composer 2.5 fast (default in product): input $3.00, cache read $0.50,
+ *     output $15.00. Cursor does not list a separate cache write rate for
+ *     Composer, so cache writes are charged at the input rate.
  *     https://cursor.com/docs/models/cursor-composer-2
+ *   - Composer 2 (legacy, no longer documented; kept for old usage rows):
+ *     standard input $0.50, cache read $0.20, output $2.50; fast input
+ *     $1.50, cache read $0.35, output $7.50.
  *   - Auto (Auto Cost bundled rate): input $1.25, cache write $1.25,
  *     cache read $0.25, output $6.00, regardless of the routed model.
  *     Auto Balance / Auto Intelligence bill at the underlying model API
@@ -122,6 +125,18 @@
       cacheRead: 0.1,
       output: 10.0,
     },
+    "composer-2.5": {
+      input: 0.5,
+      cacheWrite: 0.5,
+      cacheRead: 0.2,
+      output: 2.5,
+    },
+    "composer-2.5-fast": {
+      input: 3.0,
+      cacheWrite: 3.0,
+      cacheRead: 0.5,
+      output: 15.0,
+    },
     "composer-2": {
       input: 0.5,
       cacheWrite: 0.5,
@@ -160,8 +175,13 @@
     // spellings. Requires the explicit `.5`, so plain Sonnet 5 stays unpriced.
     [/^claude[-_]?(?:sonnet[-_]?5[-._]?5|5[-._]?5[-_]?sonnet)\b/i, "claude-sonnet-5.5"],
     [/^gpt[-_]?5[-._]?5\b/i, "gpt-5.5"],
+    // Composer 2.5 (`composer-2.5`, `composer-2-5-fast`, ...) must come before
+    // Composer 2, and fast before standard. The bare Composer 2 pattern refuses
+    // a following `.N` / `-N` so an unlisted Composer 2.x renders `n/a`.
+    [/^composer[-_]?2[-._]?5[-_]?fast\b/i, "composer-2.5-fast"],
+    [/^composer[-_]?2[-._]?5\b/i, "composer-2.5"],
     [/^composer[-_]?2[-_]?fast\b/i, "composer-2-fast"],
-    [/^composer[-_]?2\b/i, "composer-2"],
+    [/^composer[-_]?2\b(?![-._]\d)/i, "composer-2"],
     [/^auto\b/i, "auto"],
   ];
 
