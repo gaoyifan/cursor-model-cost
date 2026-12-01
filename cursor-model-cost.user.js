@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cursor Model Cost
 // @namespace    https://cursor.com/
-// @version      0.3.5
+// @version      0.3.6
 // @description  Show per-request model cost on Cursor usage and billing dashboards by intercepting the get-filtered-usage-events API and computing cost from input/output/cache-read/cache-write tokens.
 // @author       yifan
 // @match        https://cursor.com/dashboard/usage*
@@ -46,6 +46,10 @@
  *     https://developers.openai.com/api/docs/models/gpt-5.5
  *   - Claude Fable 5: input $10.00, cache read $1.00, output $50.00,
  *     cache write $12.50 (5-minute TTL, the platform default).
+ *   - Claude Fable 5.1: same as Fable 5 except cache read $0.25.
+ *   - Claude Fable 5.2: input $8.00, cache read $0.20, output $40.00,
+ *     cache write $10.00 (5-minute TTL, the platform default).
+ *     https://platform.claude.com/docs/en/about-claude/pricing
  *   - Claude Opus 4.8 / 4.7: input $5.00, cache read $0.50, output $25.00,
  *     cache write $6.25 (5-minute TTL, the platform default).
  *     https://platform.claude.com/docs/en/about-claude/pricing
@@ -87,6 +91,18 @@
       cacheWrite: 12.5,
       cacheRead: 1.0,
       output: 50.0,
+    },
+    "claude-fable-5.1": {
+      input: 10.0,
+      cacheWrite: 12.5,
+      cacheRead: 0.25,
+      output: 50.0,
+    },
+    "claude-fable-5.2": {
+      input: 8.0,
+      cacheWrite: 10.0,
+      cacheRead: 0.2,
+      output: 40.0,
     },
     "claude-opus-4.8": {
       input: 5.0,
@@ -132,7 +148,12 @@
   // Composer 2 must be checked before the bare `composer-2` pattern, and
   // opus-4.8 must be checked before opus-4.7.
   const MODEL_ALIASES = [
-    [/^claude[-_]?fable[-_]?5\b/i, "claude-fable-5"],
+    // Fable 5.1 / 5.2 must come before bare Fable 5. The bare pattern refuses a
+    // following `.N` / `-N` so an unlisted Fable 5.x renders `n/a` instead of
+    // being silently billed at Fable 5 rates.
+    [/^claude[-_]?fable[-_]?5[-._]?1\b/i, "claude-fable-5.1"],
+    [/^claude[-_]?fable[-_]?5[-._]?2\b/i, "claude-fable-5.2"],
+    [/^claude[-_]?fable[-_]?5\b(?![-._]\d)/i, "claude-fable-5"],
     [/^claude[-_]?opus[-_]?4[-._]?8\b/i, "claude-opus-4.8"],
     [/^claude[-_]?opus[-_]?4[-._]?7\b/i, "claude-opus-4.7"],
     // Accept both `claude-sonnet-5.5[-...]` and `claude-5.5-sonnet[-...]`

@@ -25,6 +25,8 @@ A `MutationObserver` reruns rendering whenever the table is re-paginated.
 |---|---|---|---|---|---|
 | `gpt-5.5` | $5.00 | $5.00¹ | $0.50 | $30.00 | [OpenAI](https://developers.openai.com/api/docs/models/gpt-5.5) |
 | `claude-fable-5` | $10.00 | $12.50² | $1.00 | $50.00 | [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) |
+| `claude-fable-5.1` | $10.00 | $12.50² | $0.25 | $50.00 | [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) |
+| `claude-fable-5.2` | $8.00 | $10.00² | $0.20 | $40.00 | [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) |
 | `claude-opus-4.7` | $5.00 | $6.25² | $0.50 | $25.00 | [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) |
 | `claude-sonnet-5.5` | $2.00 | $2.50² | $0.10³ | $10.00 | [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), [Cursor](https://cursor.com/docs/models-and-pricing) |
 | `composer-2` | $0.50 | $0.50¹ | $0.20 | $2.50 | [Cursor](https://cursor.com/docs/models/cursor-composer-2) |
