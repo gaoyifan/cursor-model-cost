@@ -26,12 +26,14 @@ A `MutationObserver` reruns rendering whenever the table is re-paginated.
 | `gpt-5.5` | $5.00 | $5.00¹ | $0.50 | $30.00 | [OpenAI](https://developers.openai.com/api/docs/models/gpt-5.5) |
 | `claude-fable-5` | $10.00 | $12.50² | $1.00 | $50.00 | [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) |
 | `claude-opus-4.7` | $5.00 | $6.25² | $0.50 | $25.00 | [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) |
+| `claude-sonnet-5.5` | $2.00 | $2.50² | $0.10³ | $10.00 | [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), [Cursor](https://cursor.com/docs/models-and-pricing) |
 | `composer-2` | $0.50 | $0.50¹ | $0.20 | $2.50 | [Cursor](https://cursor.com/docs/models/cursor-composer-2) |
 | `composer-2-fast` | $1.50 | $1.50¹ | $0.35 | $7.50 | [Cursor](https://cursor.com/docs/models/cursor-composer-2) |
 | `auto` | $1.25 | $1.25¹ | $0.25 | $6.00 | [Cursor Auto Cost](https://cursor.com/docs/models-and-pricing#auto-modes) |
 
 ¹ The provider does not list a separate cache‑write rate, so the script charges cache writes at the regular input rate.
 ² 5‑minute TTL (Anthropic's platform default).
+³ Sonnet 5.5 cache hits are billed at 0.05× the input price (the usual multiplier is 0.1×). Claude Sonnet 5 is a different model (cache read $0.20) and is not covered.
 
 Suffix variants such as `gpt-5.5-medium`, `claude-opus-4-7-thinking-xhigh`, `composer-2-fast`, `auto-cost` are normalized to their pricing key by the `MODEL_ALIASES` table at the top of the script. Models that are not in the table render as `n/a` (and are excluded from the Billing total). Auto Balance / Auto Intelligence are billed at the routed model's API rate; this script applies the Auto Cost bundle whenever the dashboard labels the row `auto`.
 

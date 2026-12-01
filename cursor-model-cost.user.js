@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cursor Model Cost
 // @namespace    https://cursor.com/
-// @version      0.3.3
+// @version      0.3.4
 // @description  Show per-request model cost on Cursor usage and billing dashboards by intercepting the get-filtered-usage-events API and computing cost from input/output/cache-read/cache-write tokens.
 // @author       yifan
 // @match        https://cursor.com/dashboard/usage*
@@ -49,6 +49,12 @@
  *   - Claude Opus 4.8 / 4.7: input $5.00, cache read $0.50, output $25.00,
  *     cache write $6.25 (5-minute TTL, the platform default).
  *     https://platform.claude.com/docs/en/about-claude/pricing
+ *   - Claude Sonnet 5.5: input $2.00, cache read $0.10, output $10.00,
+ *     cache write $2.50 (5-minute TTL, the platform default). Cache hits
+ *     are 0.05x input on this model (not the usual 0.1x). Claude Sonnet 5
+ *     is NOT covered: its cache read is $0.20.
+ *     https://platform.claude.com/docs/en/about-claude/pricing
+ *     https://cursor.com/docs/models-and-pricing
  *   - Composer 2 (standard): input $0.50, cache read $0.20, output $2.50.
  *   - Composer 2 fast (default in product): input $1.50, cache read $0.35,
  *     output $7.50. Cursor does not list a separate cache write rate for
@@ -94,6 +100,12 @@
       cacheRead: 0.5,
       output: 25.0,
     },
+    "claude-sonnet-5.5": {
+      input: 2.0,
+      cacheWrite: 2.5,
+      cacheRead: 0.1,
+      output: 10.0,
+    },
     "composer-2": {
       input: 0.5,
       cacheWrite: 0.5,
@@ -123,6 +135,9 @@
     [/^claude[-_]?fable[-_]?5\b/i, "claude-fable-5"],
     [/^claude[-_]?opus[-_]?4[-._]?8\b/i, "claude-opus-4.8"],
     [/^claude[-_]?opus[-_]?4[-._]?7\b/i, "claude-opus-4.7"],
+    // Accept both `claude-sonnet-5.5[-...]` and `claude-5.5-sonnet[-...]`
+    // spellings. Requires the explicit `.5`, so plain Sonnet 5 stays unpriced.
+    [/^claude[-_]?(?:sonnet[-_]?5[-._]?5|5[-._]?5[-_]?sonnet)\b/i, "claude-sonnet-5.5"],
     [/^gpt[-_]?5[-._]?5\b/i, "gpt-5.5"],
     [/^composer[-_]?2[-_]?fast\b/i, "composer-2-fast"],
     [/^composer[-_]?2\b/i, "composer-2"],
