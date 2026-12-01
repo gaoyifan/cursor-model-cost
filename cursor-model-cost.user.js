@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cursor Model Cost
 // @namespace    https://cursor.com/
-// @version      0.3.8
+// @version      0.3.9
 // @description  Show per-request model cost on Cursor usage and billing dashboards by intercepting the get-filtered-usage-events API and computing cost from input/output/cache-read/cache-write tokens.
 // @author       yifan
 // @match        https://cursor.com/dashboard/usage*
@@ -33,7 +33,7 @@
  *
  * On the Usage page we match each table row to a captured event by the
  * full timestamp embedded in the Date cell's `title` attribute (e.g.
- * `May 4, 2026, 03:18:12 AM GMT+8`) plus the displayed model name.
+ * `Dec 1, 2026, 09:17:55 PM UTC`) plus the displayed model name.
  *
  * On the Billing page each row in the per-model table is matched by
  * model intent against the aggregated payload, so no extra requests
@@ -306,9 +306,14 @@
     } catch (_err) {
       return;
     }
+    ingestPayload(parsed);
+  }
+
+  // Record usage data from an already-parsed payload; re-render if it added any.
+  function ingestPayload(payload) {
     const beforeEvents = eventsByTimestamp.size;
     const beforeAggregates = aggregatesByModel.size;
-    findUsageEventsInPayload(parsed);
+    findUsageEventsInPayload(payload);
     if (
       eventsByTimestamp.size !== beforeEvents ||
       aggregatesByModel.size !== beforeAggregates
@@ -317,36 +322,34 @@
     }
   }
 
+  // Matches both get-filtered-usage-events and get-aggregated-usage-events.
+  const USAGE_EVENTS_URL_RE = /usage-events/i;
+
   // ---------- Patch fetch ----------
   const originalFetch = window.fetch;
   if (typeof originalFetch === "function") {
     window.fetch = function patchedFetch(input, init) {
       const promise = originalFetch.apply(this, arguments);
-      return promise.then(
-        (response) => {
-          try {
-            const url = response && response.url ? response.url : "";
-            const ct = response && response.headers && response.headers.get("content-type");
-            if (
-              url &&
-              (ct == null || /json/i.test(ct)) &&
-              /(filtered-usage-events|aggregated-usage-events|usage-events)/i.test(url)
-            ) {
-              response
-                .clone()
-                .text()
-                .then(processCapturedJson)
-                .catch(() => {});
-            }
-          } catch (_err) {
-            /* ignore */
+      return promise.then((response) => {
+        try {
+          const url = response && response.url ? response.url : "";
+          const ct = response && response.headers && response.headers.get("content-type");
+          if (
+            url &&
+            (ct == null || /json/i.test(ct)) &&
+            USAGE_EVENTS_URL_RE.test(url)
+          ) {
+            response
+              .clone()
+              .text()
+              .then(processCapturedJson)
+              .catch(() => {});
           }
-          return response;
-        },
-        (err) => {
-          throw err;
-        },
-      );
+        } catch (_err) {
+          /* ignore */
+        }
+        return response;
+      });
     };
   }
 
@@ -361,15 +364,13 @@
     };
     XhrProto.send = function patchedSend() {
       const url = this.__cursorCostUrl || "";
-      if (/(filtered-usage-events|aggregated-usage-events|usage-events)/i.test(url)) {
+      if (USAGE_EVENTS_URL_RE.test(url)) {
         this.addEventListener("load", () => {
           try {
             if (this.responseType === "" || this.responseType === "text") {
               processCapturedJson(this.responseText);
             } else if (this.responseType === "json" && this.response) {
-              const before = eventsByTimestamp.size;
-              findUsageEventsInPayload(this.response);
-              if (eventsByTimestamp.size !== before) scheduleRender();
+              ingestPayload(this.response);
             }
           } catch (_err) {
             /* ignore */
@@ -597,7 +598,6 @@
     let totalCost = 0;
     let supportedCount = 0;
     let totalRowCell = null;
-    let totalRowSpanCell = null;
     rows.forEach((row) => {
       const cells = Array.from(row.children);
       if (!cells.length) return;
